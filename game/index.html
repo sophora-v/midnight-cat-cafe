@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Midnight Cat Café — Spot the Difference</title>
+<meta name="description" content="A cozy spot-the-difference game: 3 scenes, 21 differences, three cats watching you work. Plays offline.">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div id="title-block">
+      <h1 id="game-title">🐱 Midnight Cat Café</h1>
+      <p id="subtitle">Spot the difference · 3 cozy scenes · 21 differences</p>
+    </div>
+    <div id="top-actions">
+      <button id="btn-levels" type="button">☰ <span data-i18n="levels">Levels</span></button>
+      <button id="btn-sound" type="button" aria-pressed="true">🔊 <span data-i18n="sound">Sound</span></button>
+      <button id="btn-lang" type="button">中文</button>
+    </div>
+  </header>
+
+  <main id="stage">
+    <section id="play-view">
+      <div id="level-line">
+        <span id="level-name"></span>
+        <span id="howto" data-i18n="howto">Tap either picture where they differ — find all 7!</span>
+      </div>
+      <div id="pictures">
+        <figure class="pic-wrap">
+          <div class="pic" id="pic-a" tabindex="0" role="button" aria-label="Picture A"></div>
+          <figcaption>A</figcaption>
+        </figure>
+        <figure class="pic-wrap">
+          <div class="pic" id="pic-b" tabindex="0" role="button" aria-label="Picture B"></div>
+          <figcaption>B</figcaption>
+        </figure>
+      </div>
+      <div id="statusbar" role="status" aria-live="polite">
+        <span id="stat-remaining" class="stat"></span>
+        <span id="stat-time" class="stat"></span>
+        <span id="stat-mistakes" class="stat"></span>
+        <span id="stat-streak" class="stat"></span>
+        <button id="btn-hint" type="button">💡 <span data-i18n="hint">Hint</span> <span id="hint-count"></span></button>
+        <button id="btn-restart" type="button">↻ <span data-i18n="restart">Restart</span></button>
+      </div>
+      <p id="message" aria-live="polite"></p>
+    </section>
+
+    <section id="levels-view" hidden>
+      <h2 data-i18n="choose">Choose a scene</h2>
+      <p id="levels-sub" data-i18n="chooseSub">Every scene hides 7 differences. Wrong taps add 5 seconds — the cats are judging you.</p>
+      <div id="level-cards"></div>
+      <p id="keys-help" data-i18n="keys">Keys: arrows move the ring · Enter taps · H hint · R restart · M mute · Esc levels</p>
+    </section>
+
+    <section id="win-view" hidden>
+      <div id="win-card">
+        <div id="win-stars" aria-hidden="true"></div>
+        <h2 id="win-title"></h2>
+        <p id="win-stats"></p>
+        <p id="win-cat"></p>
+        <div id="win-actions">
+          <button id="btn-next" type="button"></button>
+          <button id="btn-again" type="button"></button>
+          <button id="btn-win-levels" type="button"></button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer id="foot" data-i18n="foot">Original art drawn in code · works offline · no cats were woken</footer>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
