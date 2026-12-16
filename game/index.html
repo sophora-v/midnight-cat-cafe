@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Midnight Cat Café — Spot the Difference</title>
-<meta name="description" content="A cozy spot-the-difference game: 3 scenes, 21 differences, three cats watching you work. Plays offline.">
+<meta name="description" content="A cozy, healing spot-the-difference game: explore a midnight cat café, open the wardrobe, drawer and under the bed, step into the starry yard, and pet three cats who wander, nap and groom on their own. 3 scenes, plays offline.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E🐱%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -12,7 +13,13 @@
   <header id="topbar">
     <div id="title-block">
       <h1 id="game-title">🐱 Midnight Cat Café</h1>
-      <p id="subtitle">Spot the difference · 3 cozy scenes · 21 differences</p>
+      <p id="subtitle">Spot the difference · 3 scenes · 29 differences · pet the cats, they meow!</p>
+    </div>
+    <div id="level-line">
+      <span id="level-name"></span>
+      <button id="btn-back" type="button" hidden>← <span data-i18n="backInside">Back inside</span></button>
+      <button id="btn-direct-l2" class="direct-l2" type="button">🎄 <span data-i18n="directL2">Play Level 2</span></button>
+      <button id="btn-direct-l3" class="direct-l2 direct-l3" type="button">🧧 <span data-i18n="directL3">Play Level 3</span></button>
     </div>
     <div id="top-actions">
       <button id="btn-levels" type="button">☰ <span data-i18n="levels">Levels</span></button>
@@ -23,9 +30,9 @@
 
   <main id="stage">
     <section id="play-view">
-      <div id="level-line">
-        <span id="level-name"></span>
-        <span id="howto" data-i18n="howto">Tap either picture where they differ — find all 7!</span>
+      <div id="tutorial" hidden>
+        <span id="tutorial-text" aria-live="polite"></span>
+        <button id="btn-tutorial-skip" type="button">Skip</button>
       </div>
       <div id="pictures">
         <figure class="pic-wrap">
@@ -42,15 +49,47 @@
         <span id="stat-time" class="stat"></span>
         <span id="stat-mistakes" class="stat"></span>
         <span id="stat-streak" class="stat"></span>
+        <span id="stat-weather" class="stat" hidden></span>
+        <span id="stat-difficulty" class="stat"></span>
         <button id="btn-hint" type="button">💡 <span data-i18n="hint">Hint</span> <span id="hint-count"></span></button>
         <button id="btn-restart" type="button">↻ <span data-i18n="restart">Restart</span></button>
       </div>
       <p id="message" aria-live="polite"></p>
+      <div id="popup" hidden role="dialog" aria-modal="true" aria-labelledby="popup-title">
+        <div id="popup-card">
+          <div id="popup-head">
+            <span id="popup-title"></span>
+            <button id="btn-popup-close" type="button">✕ <span data-i18n="close">Close</span></button>
+          </div>
+          <div id="popup-pics">
+            <figure class="pic-wrap">
+              <div class="pic" id="pop-a" tabindex="0" role="button" aria-label="Close-up A"></div>
+              <figcaption>A</figcaption>
+            </figure>
+            <figure class="pic-wrap">
+              <div class="pic" id="pop-b" tabindex="0" role="button" aria-label="Close-up B"></div>
+              <figcaption>B</figcaption>
+            </figure>
+          </div>
+          <p id="popup-hint"></p>
+        </div>
+      </div>
     </section>
 
     <section id="levels-view" hidden>
       <h2 data-i18n="choose">Choose a scene</h2>
-      <p id="levels-sub" data-i18n="chooseSub">Every scene hides 7 differences. Wrong taps add 5 seconds — the cats are judging you.</p>
+      <p id="levels-sub" data-i18n="chooseSub">Every scene hides 7 differences. Wrong taps add 5 seconds. Petting the cats is free — they meow, hiss and puff up.</p>
+      <div id="difficulty-picker" role="group" aria-label="Difficulty">
+        <span id="difficulty-label"></span>
+        <button type="button" class="difficulty-btn" data-difficulty="easy"></button>
+        <button type="button" class="difficulty-btn" data-difficulty="normal"></button>
+        <button type="button" class="difficulty-btn" data-difficulty="hard"></button>
+      </div>
+      <div id="direct-row">
+        <button id="btn-direct-l2-big" class="direct-l2 direct-l2-big" type="button">🎄 <span data-i18n="directL2">Play Level 2</span></button>
+        <button id="btn-direct-l3-big" class="direct-l2 direct-l2-big direct-l3" type="button">🧧 <span data-i18n="directL3">Play Level 3</span></button>
+      </div>
+      <p id="total-time"></p>
       <div id="level-cards"></div>
       <p id="keys-help" data-i18n="keys">Keys: arrows move the ring · Enter taps · H hint · R restart · M mute · Esc levels</p>
     </section>
@@ -58,6 +97,7 @@
     <section id="win-view" hidden>
       <div id="win-card">
         <div id="win-stars" aria-hidden="true"></div>
+        <div id="win-art" aria-hidden="true"></div>
         <h2 id="win-title"></h2>
         <p id="win-stats"></p>
         <p id="win-cat"></p>
