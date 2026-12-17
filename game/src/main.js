@@ -1543,6 +1543,15 @@ function updateStatus() {
   const level = LEVELS[state.levelIndex];
   $('stat-remaining').textContent = t().remaining(levelDiffs().length - state.found.size);
   $('stat-time').textContent = t().time(fmtTime(elapsedMs()));
+  const cdEl = $('stat-countdown');
+  if (cdEl) {
+    const rem = challengeRemainingMs();
+    cdEl.hidden = rem == null;
+    if (rem != null) {
+      cdEl.textContent = `⏱ ${fmtTime(Math.max(0, rem))}`;
+      cdEl.classList.toggle('urgent', rem <= 10000);
+    }
+  }
   const maxMiss = maxMistakesFor(level);
   if (maxMiss) {
     const left = Math.max(0, maxMiss - state.mistakes);
@@ -1594,7 +1603,7 @@ const INTRO = {
       'Push open the door, switch on the light — tonight\'s story begins with you.',
     ],
     flow: '🌙 Full Experience: Café tutorial → Christmas challenge → Spring Festival reunion → free exploration',
-    start: '▶ Start Game', full: '🌙 Full Experience',
+    start: '▶ Start Game', full: '🌙 Full Experience', challenge: '⏱ Challenge', challengePick: '⏱ Timed 3-scene run — pick difficulty:', challengeGuide: (m) => `⏱ Challenge! Finish this scene within ${m}!`, challengeNext: 'Next challenge scene →', challengeDone: '🏆 Challenge complete!', challengeTotal: (t,b) => `Total time ${t} · Best ${b}`, challengeRetry: 'Retry scene', home: 'Home', timeUp: "⏰ Time's up!",
     guide: ['🌙 Journey 1/3: find differences, pet a cat, try a hint!','🎄 Journey 2/3: winter town — mind the timer and your hearts!','🧧 Journey 3/3: Spring Festival reunion night — random differences, festival fun!'],
     cont: 'Continue the journey →', free: 'Free exploration →',
     done: ' Journey complete — now explore freely, replay for stars!',
@@ -1622,13 +1631,42 @@ const INTRO = {
       '推开门，点亮灯，今晚的故事由你开始。',
     ],
     flow: '🌙 完整体验：咖啡馆熟悉玩法 → 圣诞挑战 → 春节团圆夜 → 自由探索',
-    start: '▶ 开始游戏', full: '🌙 完整体验',
+    start: '▶ 开始游戏', full: '🌙 完整体验', challenge: '⏱ 挑战模式', challengePick: '⏱ 三关限时串联——选难度：', challengeGuide: (m) => `⏱ 挑战模式！在 ${m} 内找齐这一关！`, challengeNext: '下一关挑战 →', challengeDone: '🏆 挑战完成！', challengeTotal: (t,b) => `总用时 ${t} · 最佳 ${b}`, challengeRetry: '重试本关', home: '回首页', timeUp: '⏰ 时间到啦！',
     guide: ['🌙 旅程 1/3：找不同、摸摸猫、试试提示！','🎄 旅程 2/3：冬日小镇——留意计时和爱心！','🧧 旅程 3/3：春节团圆夜——随机差异，节日互动！'],
     cont: '继续旅程 →', free: '自由探索 →',
     done: ' 旅程完成——现在自由探索，刷星级吧！',
   },
 };
 let fullExp = false;
+// Challenge mode: timed 3-scene run, reusing difficulty rules.
+// Per-scene countdown by difficulty (seconds); records are kept
+// separately and never touch normal best times / stars.
+const CHALLENGE_LIMITS = { easy: [240, 300, 360], normal: [180, 240, 300], hard: [120, 180, 240] };
+let challenge = null; // { difficulty, totalMs }
+function challengeLimitMs() {
+  return challenge ? CHALLENGE_LIMITS[challenge.difficulty][state.levelIndex] * 1000 : null;
+}
+function challengeRemainingMs() {
+  const lim = challengeLimitMs();
+  return lim == null ? null : lim - elapsedMs();
+}
+function loadChallengeBest() {
+  try { return JSON.parse(localStorage.getItem('cat-cafe-challenge') || '{}'); } catch (e) { return {}; }
+}
+function saveChallengeBest(best) {
+  try { localStorage.setItem('cat-cafe-challenge', JSON.stringify(best)); } catch (e) { /* in-memory only */ }
+}
+function startChallenge(d) {
+  if (!DIFFICULTY_IDS.includes(d)) return;
+  ensureAudio(); sfx.click();
+  fullExp = false;
+  setDifficulty(d);
+  challenge = { difficulty: d, totalMs: 0 };
+  if (safeStartLevel(0)) {
+    startBgm();
+    say(INTRO[lang].challengeGuide(fmtTime(challengeLimitMs())));
+  } else challenge = null;
+}
 function saveFullExp(step, done) {
   try { localStorage.setItem('cat-cafe-full-exp', JSON.stringify({ step, done: !!done })); } catch (e) { /* in-memory only */ }
 }
@@ -1644,6 +1682,12 @@ function renderIntro() {
   $('intro-flow').textContent = c.flow;
   $('btn-start-game').textContent = c.start;
   $('btn-full-exp').textContent = c.full;
+  $('btn-challenge').textContent = c.challenge;
+  $('challenge-label').textContent = c.challengePick;
+  for (const btn of document.querySelectorAll('.challenge-diff-btn')) {
+    const d = btn.dataset.challengeDiff;
+    btn.textContent = `${t().difficultyNames[d]} · ${CHALLENGE_LIMITS[d].map((sec) => fmtTime(sec * 1000)).join('/')}`;
+  }
 }
 function guideFullExp() {
   if (!fullExp) return;
@@ -1732,7 +1776,7 @@ function buildLevelCards() {
       <p>${t().levelMeta(i)}</p>
       <p class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</p>
       <p class="best">${rec.bestMs ? t().bestTime(fmtTime(rec.bestMs)) : t().notCleared}</p>`;
-    card.addEventListener('click', () => { ensureAudio(); sfx.click(); safeStartLevel(i); });
+    card.addEventListener('click', () => { ensureAudio(); sfx.click(); challenge = null; fullExp = false; safeStartLevel(i); });
     wrap.appendChild(card);
   });
 }
@@ -1775,7 +1819,7 @@ function tutorialEvent(kind) {
 }
 function startTutorial() {
   state.tutorialDone = new Set();
-  state.tutorialStep = LEVELS[state.levelIndex].tutorial && !tutorialSeen() ? 0 : -1;
+  state.tutorialStep = LEVELS[state.levelIndex].tutorial && !tutorialSeen() && !challenge ? 0 : -1;
   drawTutorial();
 }
 
@@ -2837,7 +2881,8 @@ function tapAt(x, y, picEl, ctx = context()) {
   else if (hit.kind === 'cat') handleCatTap(hit.cat);
 }
 
-function failLevel() {
+function failLevel(reason) {
+  const timedOut = reason === 'timeout';
   if (state.finished) return;
   state.pendingFail = false;
   bumpSession(); // Santa/demo/hint timers from this game stop here
@@ -2852,13 +2897,13 @@ function failLevel() {
   sfx.miss(); tone(392, 0.18, 0.3, 'triangle', 0.12); tone(330, 0.42, 0.42, 'triangle', 0.12);
   const level = LEVELS[state.levelIndex];
   $('win-stars').textContent = '🐾';
-  $('win-title').textContent = themeStr()?.failTitle || t().failTitle;
+  $('win-title').textContent = timedOut ? INTRO[lang].timeUp : (themeStr()?.failTitle || t().failTitle);
   $('win-stats').textContent = `${level.name[lang]} · ${difficultyName()} · ${(themeStr()?.failStats || t().failStats)(state.found.size, levelDiffs().length)}`;
   $('win-cat').textContent = themeStr()?.failCat || t().failCat;
   $('win-art').innerHTML = failArt(level.theme || 'cafe');
   $('btn-next').style.display = 'none';
-  $('btn-again').textContent = t().again;
-  $('btn-win-levels').textContent = t().backLevels;
+  $('btn-again').textContent = challenge ? INTRO[lang].challengeRetry : t().again;
+  $('btn-win-levels').textContent = challenge ? INTRO[lang].home : t().backLevels;
   show('win');
 }
 
@@ -3076,18 +3121,41 @@ function finishLevel() {
   if (secs <= t3 && state.mistakes <= 3 && state.hintsUsed === 0) stars = 3;
   else if (secs <= t2 && state.mistakes <= 6) stars = 2;
   const rec = recordFor(level.id);
-  const isRecord = !rec.bestMs || elapsedMs() < rec.bestMs;
-  if (isRecord) rec.bestMs = Math.round(elapsedMs());
-  rec.stars = Math.max(rec.stars || 0, stars);
-  state.stars[level.id] = rec.stars;
-  saveRecords();
+  let isRecord = false;
+  if (challenge) {
+    // Challenge runs keep their own best total; normal best/stars untouched.
+    challenge.lastMs = Math.round(elapsedMs());
+    challenge.totalMs += challenge.lastMs;
+  } else {
+    isRecord = !rec.bestMs || elapsedMs() < rec.bestMs;
+    if (isRecord) rec.bestMs = Math.round(elapsedMs());
+    rec.stars = Math.max(rec.stars || 0, stars);
+    state.stars[level.id] = rec.stars;
+    saveRecords();
+  }
   $('win-stars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
   $('win-title').textContent = state.levelIndex === LEVELS.length - 1 ? t().lastWin : t().winTitle;
   $('win-stats').textContent = `${level.name[lang]} · ${difficultyName()} · ${t().winStats(fmtTime(elapsedMs()), state.mistakes, state.hintsUsed)}`
-    + ` · ${t().bestTime(fmtTime(rec.bestMs))}${isRecord ? ` · ${t().newRecord}` : ''}`;
+    + (challenge ? '' : ` · ${t().bestTime(fmtTime(rec.bestMs))}${isRecord ? ` · ${t().newRecord}` : ''}`);
   $('win-cat').textContent = t().winCat;
   $('win-art').innerHTML = victoryArt(level.theme || 'cafe');
-  if (fullExp) {
+  if (challenge) {
+    const last = state.levelIndex === LEVELS.length - 1;
+    if (last) {
+      const best = loadChallengeBest();
+      const prev = best[challenge.difficulty];
+      const isBest = !prev || challenge.totalMs < prev;
+      if (isBest) { best[challenge.difficulty] = challenge.totalMs; saveChallengeBest(best); }
+      $('win-title').textContent = INTRO[lang].challengeDone;
+      $('win-stats').textContent += ` · ${INTRO[lang].challengeTotal(fmtTime(challenge.totalMs), fmtTime(best[challenge.difficulty]))}${isBest ? ` · ${t().newRecord}` : ''}`;
+      $('btn-next').style.display = 'none';
+    } else {
+      $('btn-next').textContent = INTRO[lang].challengeNext;
+      $('btn-next').style.display = '';
+    }
+    $('btn-again').textContent = t().again;
+    $('btn-win-levels').textContent = INTRO[lang].home;
+  } else if (fullExp) {
     const last = state.levelIndex === LEVELS.length - 1;
     saveFullExp(state.levelIndex + 1, last);
     if (last) $('win-cat').textContent += INTRO[lang].done;
@@ -3097,8 +3165,10 @@ function finishLevel() {
     $('btn-next').textContent = t().next;
     $('btn-next').style.display = state.levelIndex < LEVELS.length - 1 ? '' : 'none';
   }
-  $('btn-again').textContent = t().again;
-  $('btn-win-levels').textContent = t().backLevels;
+  if (!challenge) {
+    $('btn-again').textContent = t().again;
+    $('btn-win-levels').textContent = t().backLevels;
+  }
   later(650, () => { if (state.finished && !state.failed) show('win'); });
 }
 
@@ -3179,6 +3249,11 @@ function pauseTimer(pause) {
 let totalSaveTick = 0;
 setInterval(() => {
   if (state.playing && !state.finished) {
+    if (challenge && challengeRemainingMs() <= 0 && !state.pendingFail) {
+      state.pendingFail = true;
+      failLevel('timeout');
+      return;
+    }
     updateStatus();
     if (!document.hidden) {
       records.totalMs += 500;
@@ -3221,15 +3296,15 @@ for (const btn of document.querySelectorAll('.difficulty-btn')) {
   btn.addEventListener('click', () => { ensureAudio(); sfx.click(); setDifficulty(btn.dataset.difficulty); });
 }
 $('btn-hint').addEventListener('click', useHint);
-$('btn-restart').addEventListener('click', () => { ensureAudio(); sfx.click(); safeStartLevel(state.levelIndex); });
-$('btn-levels').addEventListener('click', () => { ensureAudio(); sfx.click(); buildLevelCards(); show('levels'); });
+$('btn-restart').addEventListener('click', () => { ensureAudio(); sfx.click(); if (safeStartLevel(state.levelIndex) && challenge) say(INTRO[lang].challengeGuide(fmtTime(challengeLimitMs()))); });
+$('btn-levels').addEventListener('click', () => { ensureAudio(); sfx.click(); challenge = null; fullExp = false; buildLevelCards(); show('levels'); });
 // One-tap shortcuts straight into levels 2 and 3 (owner's shortcuts;
 // also the reliable entry when a level card sits below the fold in
 // an embedded chat webview).
 for (const [id, lvl] of [['btn-direct-l2', 1], ['btn-direct-l2-big', 1],
                          ['btn-direct-l3', 2], ['btn-direct-l3-big', 2]]) {
   const btn = $(id);
-  if (btn) btn.addEventListener('click', () => { ensureAudio(); sfx.click(); if (safeStartLevel(lvl)) startBgm(); });
+  if (btn) btn.addEventListener('click', () => { ensureAudio(); sfx.click(); challenge = null; fullExp = false; if (safeStartLevel(lvl)) startBgm(); });
 }
 $('btn-lang').addEventListener('click', () => {
   lang = lang === 'zh' ? 'en' : 'zh';
@@ -3244,23 +3319,52 @@ $('btn-sound').addEventListener('click', () => {
   else { ensureAudio(); sfx.click(); startBgm(); }
 });
 $('btn-next').addEventListener('click', () => {
+  if (challenge) {
+    if (safeStartLevel(Math.min(state.levelIndex + 1, LEVELS.length - 1))) {
+      startBgm();
+      say(INTRO[lang].challengeGuide(fmtTime(challengeLimitMs())));
+    }
+    return;
+  }
   if (fullExp && state.levelIndex === LEVELS.length - 1) { fullExp = false; buildLevelCards(); show('levels'); return; }
   if (safeStartLevel(Math.min(state.levelIndex + 1, LEVELS.length - 1))) guideFullExp();
 });
-$('btn-start-game').addEventListener('click', () => { ensureAudio(); sfx.click(); fullExp = false; buildLevelCards(); show('levels'); });
+$('btn-start-game').addEventListener('click', () => { ensureAudio(); sfx.click(); fullExp = false; challenge = null; buildLevelCards(); show('levels'); });
 $('btn-full-exp').addEventListener('click', () => {
-  ensureAudio(); sfx.click(); fullExp = true;
+  ensureAudio(); sfx.click(); fullExp = true; challenge = null;
   if (safeStartLevel(0)) { startBgm(); guideFullExp(); }
 });
-$('btn-again').addEventListener('click', () => safeStartLevel(state.levelIndex));
-$('btn-win-levels').addEventListener('click', () => { buildLevelCards(); show('levels'); });
+$('btn-challenge').addEventListener('click', () => {
+  ensureAudio(); sfx.click();
+  const picker = $('challenge-picker');
+  picker.hidden = !picker.hidden;
+});
+for (const btn of document.querySelectorAll('.challenge-diff-btn')) {
+  btn.addEventListener('click', () => startChallenge(btn.dataset.challengeDiff));
+}
+$('btn-again').addEventListener('click', () => {
+  if (challenge && !state.failed && state.levelIndex === LEVELS.length - 1) {
+    challenge.totalMs = 0; // replay the whole challenge run
+    if (safeStartLevel(0)) { startBgm(); say(INTRO[lang].challengeGuide(fmtTime(challengeLimitMs()))); }
+    return;
+  }
+  if (challenge && !state.failed && challenge.lastMs) challenge.totalMs -= challenge.lastMs; // replaying a won scene must not double-count
+  if (safeStartLevel(state.levelIndex) && challenge) {
+    startBgm();
+    say(INTRO[lang].challengeGuide(fmtTime(challengeLimitMs())));
+  }
+});
+$('btn-win-levels').addEventListener('click', () => {
+  if (challenge) { challenge = null; renderIntro(); show('intro'); return; }
+  buildLevelCards(); show('levels');
+});
 
 document.addEventListener('keydown', (ev) => {
   const key = ev.key.toLowerCase();
   if (key === 'h') { useHint(); return; }
   if (key === 'r') { startLevel(state.levelIndex); return; }
   if (key === 'm') { $('btn-sound').click(); return; }
-  if (ev.key === 'Escape') { if (state.popup) { closePopup(); return; } buildLevelCards(); show('levels'); return; }
+  if (ev.key === 'Escape') { if (state.popup) { closePopup(); return; } challenge = null; fullExp = false; buildLevelCards(); show('levels'); return; }
   if (ev.key === 'Enter' && !$('win-view').hidden) {
     if (state.levelIndex < LEVELS.length - 1) startLevel(state.levelIndex + 1);
     else { buildLevelCards(); show('levels'); }
@@ -3316,6 +3420,7 @@ window.__catCafe = {
     bgmTrack: bgm.track,
     catTime: { ...state.catTime },
     elapsedMs: Math.round(elapsedMs()),
+    challenge: challenge ? { ...challenge, remainingMs: Math.round(challengeRemainingMs()) } : null,
   }),
   diffs: () => levelDiffs().map((d) => ({ ...d })),
   lampHintDone: () => state.lampHintDone,
@@ -3336,6 +3441,8 @@ window.__catCafe = {
     gotoView: (v) => { state.popup = null; state.view = v; drawPictures(); },
     openPopup: (k) => openPopup(k),
     failArt: (theme) => failArt(theme),
+    startChallenge: (d) => startChallenge(d),
+    forceChallengeTimeout: () => { if (challenge) { state.startedAt -= challengeLimitMs() + 1000; } },
   } : {}),
 };
 
