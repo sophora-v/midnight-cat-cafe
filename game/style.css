@@ -1320,3 +1320,17 @@ svg .hero-cat[data-cat="ginger"][data-state="curious"] .reach-paw { opacity: 1; 
 #intro-feat li, #intro-how li { margin-bottom: 3px; }
 #intro-flow { font-size: 13.5px; margin-bottom: 10px; }
 #btn-start-game, #btn-full-exp { font-size: 18px; padding: 12px 30px; min-height: 50px; }
+
+/* Challenge mode entry + countdown */
+#btn-challenge { font-size: 20px; font-weight: 900; padding: 15px 34px; border-radius: 999px; min-height: 56px; background: #5c1616; border: 2.5px solid #ff7a7a; color: #ffecec; }
+#challenge-picker { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+#challenge-picker[hidden] { display: none; }
+#challenge-label { font-weight: 800; }
+.challenge-diff-btn { font-size: 16px; font-weight: 800; padding: 11px 20px; border-radius: 999px; min-height: 48px; }
+#stat-countdown { font-size: 18px; font-weight: 900; font-variant-numeric: tabular-nums; color: #ffd76a; }
+#stat-countdown.urgent { color: #ff5252; animation: countdown-pulse 0.5s ease-in-out infinite alternate; }
+@keyframes countdown-pulse { from { transform: scale(1); } to { transform: scale(1.14); } }
+@media (max-width: 640px) {
+  #btn-challenge { font-size: 17px; padding: 13px 22px; flex: 1 1 140px; }
+  #stat-countdown { font-size: 15px; }
+}

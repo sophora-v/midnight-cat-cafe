@@ -43,6 +43,13 @@
         <div id="intro-actions">
           <button id="btn-start-game" type="button"></button>
           <button id="btn-full-exp" type="button"></button>
+          <button id="btn-challenge" type="button"></button>
+        </div>
+        <div id="challenge-picker" hidden>
+          <span id="challenge-label"></span>
+          <button type="button" class="challenge-diff-btn" data-challenge-diff="easy"></button>
+          <button type="button" class="challenge-diff-btn" data-challenge-diff="normal"></button>
+          <button type="button" class="challenge-diff-btn" data-challenge-diff="hard"></button>
         </div>
       </div>
     </section>
@@ -65,6 +72,7 @@
         <span id="stat-remaining" class="stat"></span>
         <span id="stat-found" class="stat"></span>
         <span id="stat-time" class="stat"></span>
+        <span id="stat-countdown" class="stat" hidden></span>
         <span id="stat-mistakes" class="stat"></span>
         <span id="stat-streak" class="stat"></span>
         <span id="stat-weather" class="stat" hidden></span>
