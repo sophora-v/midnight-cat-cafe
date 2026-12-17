@@ -332,6 +332,7 @@ const state = {
   levelIndex: 0,
   difficulty: loadDifficulty(),
   found: new Set(),
+  foundOrder: [], // find sequence, for numbered markers
   mistakes: 0,
   hintsLeft: 3,
   hintTarget: null,   // { id, stage } tiered hint: 1 = area, 2 = exact
@@ -836,6 +837,15 @@ function markerEl(diff, cls) {
   el.style.top = `${(diff.y / H) * 100}%`;
   el.style.width = `${((diff.radius * 2) / W) * 100}%`;
   el.style.aspectRatio = '1';
+  if (cls === 'marker') {
+    // Big numbered badge so found spots read at a glance (and in
+    // screenshots): bright ring + red number disc, same in A and B.
+    const num = document.createElement('span');
+    num.className = 'marker-num';
+    const idx = state.foundOrder.indexOf(diff.id);
+    num.textContent = String(idx >= 0 ? idx + 1 : state.found.size);
+    el.appendChild(num);
+  }
   return el;
 }
 
@@ -1402,7 +1412,18 @@ function applyCatPositions() {
     const pose = (frozen && !c.override) ? 'sit' : c.pose; // petted cats stop and face you
     if (el.dataset.pose !== pose) el.dataset.pose = pose;
     if (el.dataset.state !== c.state) el.dataset.state = c.state;
-    if (c.bubble && !frozen) { if (!el.classList.contains('show-question')) el.classList.add('show-question'); }
+    // Subtle cat hint: passing near an unfound difference, a cat may
+    // pop a ? bubble (small chance, 20s global cooldown, no hint
+    // cost, identical in A and B, never circles the difference).
+    if (c.moving && !frozen && state.playing && now - (state.catHintAt || 0) > 20000
+        && Math.random() < 0.002
+        && levelDiffs().some((d) => !state.found.has(d.id) && (d.where || 'main') === c.where
+          && Math.hypot(d.x - c.x, d.y - c.y) < 95)) {
+      state.catHintAt = now;
+      (state.catHintUntil ||= {})[c.id] = now + 1800;
+    }
+    const catHint = now < ((state.catHintUntil || {})[c.id] || 0);
+    if ((c.bubble || catHint) && !frozen) { if (!el.classList.contains('show-question')) el.classList.add('show-question'); }
     else if (!el.classList.contains('miss-q-hold') && el.classList.contains('show-question')) el.classList.remove('show-question');
     if (el._flipEl) perfSetAttr(el._flipEl, 'transform', `scale(${frozen ? 1 : c.flip} 1)`);
   }
@@ -1535,9 +1556,10 @@ function updateStatus() {
     wEl.hidden = !['xmas', 'ny'].includes(level.theme);
     wEl.textContent = { clear: '☀️', light: '🌨️', heavy: '❄️' }[state.weather] || '';
   }
-  const streak = t().streak(state.streak);
-  $('stat-streak').textContent = streak;
-  $('stat-streak').style.display = streak ? '' : 'none';
+  $('stat-found').textContent = `✅ ${state.found.size}/${levelDiffs().length}`;
+  $('stat-streak').textContent = `🔥×${state.streak}`;
+  const rec = recordFor(level.id);
+  $('stat-best').textContent = `${'⭐'.repeat(rec.stars || 0) || '☆'} ${rec.bestMs ? t().bestTime(fmtTime(rec.bestMs)) : t().bestTime('--:--')}`;
   $('hint-count').textContent = `(${state.hintsLeft})`;
   $('btn-hint').disabled = state.hintsLeft <= 0 || state.finished;
   $('level-name').textContent = t().levelOf(state.levelIndex, level.name[lang]);
@@ -1546,6 +1568,88 @@ function updateStatus() {
 }
 
 function say(msg) { $('message').textContent = msg; }
+
+// ---- home intro + Full Experience journey (independent progress) ----
+const INTRO = {
+  en: {
+    title: '🐈 Midnight Cat Café',
+    story: 'Explore different scenes within one picture; in the smallest details, discover hidden surprises.\n\nIt is late at night — welcome to this warm little cat café.\n\nUnder the lamplight, cats yawn lazily, an unfinished hot drink sits on the table, and the street outside is quiet. But do not leave just yet — this picture hides many corners worth exploring, and one gentle tap may bring an unexpected discovery.',
+    pills: ['3 scenes','29 differences','161 random candidates','3 AI cats','3 difficulties','Weather & snow','Original BGM','Offline'],
+    featH: '✨ Game features',
+    feat: [
+      '🖼️ Many scenes in one picture: explore different areas of the same map, from indoors to the street, from the café to festival scenes, and find the details and surprises hidden in every corner.',
+      '🐾 Interactive map items: the map is not just a background. Tap items, decorations and cats in the scene to trigger fun interactions and see how this little world answers you.',
+      '🔎 Classic spot-the-difference: study the two pictures carefully and find the hidden differences — a test of observation and patience.',
+      '🐈 The cats\' daily life: the cats are not just decoration! They play, nap and cause mischief around the map. Sometimes they help you spot a difference with a thoughtful hint; sometimes they suddenly make trouble and leave you laughing. Whether they are here to help or to hinder… depends on their mood.',
+      '💡 Hints and challenges: use a hint when you are stuck, or challenge yourself to finish faster.',
+      '🎨 Many themes to explore: from the cosy café to a winter town to the joyful Spring Festival reunion night, every scene has its own atmosphere and details.',
+      '🎲 Random differences: in levels that support random generation, every playthrough may bring a different challenge.',
+      '🏆 Clear records: record your exploration results and keep beating your best.',
+    ],
+    howH: '🌙 How would you like to play tonight?',
+    how: [
+      'You can hunt for every difference in earnest, or set the challenge aside for a while, tap the items on the map and say hello to the cats.',
+      'A cat might show you the way — or throw your rhythm off with one paw.',
+      'There is no task you must rush to finish. Slow down and explore this café and the little world around it.',
+      'Push open the door, switch on the light — tonight\'s story begins with you.',
+    ],
+    flow: '🌙 Full Experience: Café tutorial → Christmas challenge → Spring Festival reunion → free exploration',
+    start: '▶ Start Game', full: '🌙 Full Experience',
+    guide: ['🌙 Journey 1/3: find differences, pet a cat, try a hint!','🎄 Journey 2/3: winter town — mind the timer and your hearts!','🧧 Journey 3/3: Spring Festival reunion night — random differences, festival fun!'],
+    cont: 'Continue the journey →', free: 'Free exploration →',
+    done: ' Journey complete — now explore freely, replay for stars!',
+  },
+  zh: {
+    title: '🐈 深夜猫咪咖啡馆',
+    story: '在一幅画里，探索不同场景；在细微之处，发现藏起来的惊喜。\n\n夜深了，欢迎来到这间温暖的猫咪咖啡馆。\n\n灯光下，猫咪慵懒地打着哈欠，桌上摆着没喝完的热饮，窗外是安静的街道。但别急着离开——这幅画里藏着许多值得探索的角落，也许轻轻一点，就会有意想不到的发现。',
+    pills: ['3 个场景','29 处差异','161 个随机候选','3 只 AI 猫','3 档难度','天气与积雪','原创 BGM','离线可玩'],
+    featH: '✨ 游戏特色',
+    feat: [
+      '🖼️ 一图多场景：在同一幅地图中探索不同区域，从室内到街道，从咖啡馆到节日场景，发现藏在各个角落的细节与惊喜。',
+      '🐾 地图物品交互：地图不只是背景。点击场景中的物品、装饰和猫咪，触发有趣的互动，看看这个小小的世界会给你什么回应。',
+      '🔎 经典找不同：仔细观察两幅画面，找出隐藏的差异，考验你的观察力与耐心。',
+      '🐈 猫咪的日常：猫咪可不只是背景板！它们会在地图里悠闲地玩耍、打盹、捣蛋。有时会主动帮你发现不同，给你一点贴心提示；有时又会突然捣乱，让你哭笑不得。至于它们究竟是来帮忙的，还是来添乱的……就得看当时的心情了。',
+      '💡 提示与挑战：遇到难题时使用提示，也可以挑战更快的通关时间。',
+      '🎨 多主题探索：从温馨咖啡馆，到冬日小镇，再到热闹喜庆的春节团圆夜，每个场景都有独特的氛围与细节。',
+      '🎲 随机差异：在支持随机生成的关卡中，每次游玩都可能遇到不同的挑战。',
+      '🏆 通关记录：记录自己的探索成果，不断刷新成绩。',
+    ],
+    howH: '🌙 今晚，想怎么玩？',
+    how: [
+      '你可以认真寻找每一处不同，也可以暂时放下挑战，随手点一点地图上的物品，和猫咪打个招呼。',
+      '说不定某只猫咪会给你指条明路，也可能一爪子打乱你的节奏。',
+      '没有必须匆忙完成的任务。慢下来，探索这间咖啡馆，以及它周围藏着的小小世界。',
+      '推开门，点亮灯，今晚的故事由你开始。',
+    ],
+    flow: '🌙 完整体验：咖啡馆熟悉玩法 → 圣诞挑战 → 春节团圆夜 → 自由探索',
+    start: '▶ 开始游戏', full: '🌙 完整体验',
+    guide: ['🌙 旅程 1/3：找不同、摸摸猫、试试提示！','🎄 旅程 2/3：冬日小镇——留意计时和爱心！','🧧 旅程 3/3：春节团圆夜——随机差异，节日互动！'],
+    cont: '继续旅程 →', free: '自由探索 →',
+    done: ' 旅程完成——现在自由探索，刷星级吧！',
+  },
+};
+let fullExp = false;
+function saveFullExp(step, done) {
+  try { localStorage.setItem('cat-cafe-full-exp', JSON.stringify({ step, done: !!done })); } catch (e) { /* in-memory only */ }
+}
+function renderIntro() {
+  const c = INTRO[lang];
+  $('intro-title').textContent = c.title;
+  $('intro-story').innerHTML = c.story.split('\n\n').map((x) => `<p>${x}</p>`).join('');
+  $('intro-pills').innerHTML = c.pills.map((x) => `<span class="intro-pill">${x}</span>`).join('');
+  $('intro-feat-h').textContent = c.featH;
+  $('intro-feat').innerHTML = c.feat.map((x) => `<li>${x}</li>`).join('');
+  $('intro-how-h').textContent = c.howH;
+  $('intro-how').innerHTML = c.how.map((x) => `<li>${x}</li>`).join('');
+  $('intro-flow').textContent = c.flow;
+  $('btn-start-game').textContent = c.start;
+  $('btn-full-exp').textContent = c.full;
+}
+function guideFullExp() {
+  if (!fullExp) return;
+  saveFullExp(state.levelIndex, false);
+  later(400, () => { if (fullExp) say(INTRO[lang].guide[state.levelIndex]); });
+}
 
 function applyLang() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
@@ -1557,6 +1661,7 @@ function applyLang() {
     if (typeof v === 'string') el.textContent = v;
   }
   $('btn-lang').textContent = lang === 'zh' ? 'EN' : '中文';
+  renderIntro();
   // Level cards render every scene as a thumbnail; if that ever throws
   // it must not take the playable pictures down with it.
   try { drawTutorial(); } catch (err) { if (DEBUG) console.error('[cat-cafe] drawTutorial', err); }
@@ -1579,6 +1684,7 @@ function show(view) {
     state.kidsNextAt = Infinity;
     state.block = null;
   }
+  $('intro-view').hidden = view !== 'intro';
   $('play-view').hidden = view !== 'play';
   $('level-line').hidden = view !== 'play';
   $('levels-view').hidden = view !== 'levels';
@@ -2124,6 +2230,7 @@ function startLevel(i) {
   state.levelIndex = i;
   state.activeDiffs = LEVELS[i].explorable ? drawDiffs(LEVELS[i].diffs) : LEVELS[i].diffs;
   state.found = new Set();
+  state.foundOrder = [];
   state.mistakes = 0;
   state.hintsLeft = hintsFor(LEVELS[i]);
   state.hintTarget = null;
@@ -2619,6 +2726,7 @@ function handleDiffTap(diff) {
     return;
   }
   state.found.add(diff.id);
+  state.foundOrder.push(diff.id);
   state.streak += 1;
   if (state.hintTarget && state.hintTarget.id === diff.id) state.hintTarget = null;
   const picIds = state.popup ? ['pop-a', 'pop-b'] : ['pic-a', 'pic-b'];
@@ -2979,8 +3087,16 @@ function finishLevel() {
     + ` · ${t().bestTime(fmtTime(rec.bestMs))}${isRecord ? ` · ${t().newRecord}` : ''}`;
   $('win-cat').textContent = t().winCat;
   $('win-art').innerHTML = victoryArt(level.theme || 'cafe');
-  $('btn-next').textContent = t().next;
-  $('btn-next').style.display = state.levelIndex < LEVELS.length - 1 ? '' : 'none';
+  if (fullExp) {
+    const last = state.levelIndex === LEVELS.length - 1;
+    saveFullExp(state.levelIndex + 1, last);
+    if (last) $('win-cat').textContent += INTRO[lang].done;
+    $('btn-next').textContent = last ? INTRO[lang].free : INTRO[lang].cont;
+    $('btn-next').style.display = '';
+  } else {
+    $('btn-next').textContent = t().next;
+    $('btn-next').style.display = state.levelIndex < LEVELS.length - 1 ? '' : 'none';
+  }
   $('btn-again').textContent = t().again;
   $('btn-win-levels').textContent = t().backLevels;
   later(650, () => { if (state.finished && !state.failed) show('win'); });
@@ -3127,7 +3243,15 @@ $('btn-sound').addEventListener('click', () => {
   if (state.muted) stopBgm();
   else { ensureAudio(); sfx.click(); startBgm(); }
 });
-$('btn-next').addEventListener('click', () => safeStartLevel(Math.min(state.levelIndex + 1, LEVELS.length - 1)));
+$('btn-next').addEventListener('click', () => {
+  if (fullExp && state.levelIndex === LEVELS.length - 1) { fullExp = false; buildLevelCards(); show('levels'); return; }
+  if (safeStartLevel(Math.min(state.levelIndex + 1, LEVELS.length - 1))) guideFullExp();
+});
+$('btn-start-game').addEventListener('click', () => { ensureAudio(); sfx.click(); fullExp = false; buildLevelCards(); show('levels'); });
+$('btn-full-exp').addEventListener('click', () => {
+  ensureAudio(); sfx.click(); fullExp = true;
+  if (safeStartLevel(0)) { startBgm(); guideFullExp(); }
+});
 $('btn-again').addEventListener('click', () => safeStartLevel(state.levelIndex));
 $('btn-win-levels').addEventListener('click', () => { buildLevelCards(); show('levels'); });
 
@@ -3205,6 +3329,7 @@ window.__catCafe = {
     forceKids: () => { state.kidsNextAt = 0; maybeKids(performance.now()); },
     forceEncounter: (kind) => maybeEncounter(performance.now(), kind),
     forceBlock: () => startBlock(true),
+    forceCatHint: (id = 'ginger') => { state.catHintAt = performance.now(); (state.catHintUntil ||= {})[id] = performance.now() + 1800; applyCatPositions(); return true; },
     setDifficulty: (d) => { setDifficulty(d); startLevel(state.levelIndex); },
     setWeather: (w) => { state.weather = w; drawPictures(); updateStatus(); },
     setSnow: (id, amt) => { state.snowAmt[id] = amt; applyCatPositions(); },
@@ -3229,4 +3354,7 @@ try {
   } catch (err2) { console.error('[cat-cafe] static fallback failed', err2); }
 }
 try { applyLang(); } catch (err) { console.error('[cat-cafe] applyLang failed', err); }
-try { if (params.has('levels')) { buildLevelCards(); show('levels'); } } catch (err) { console.error('[cat-cafe] level list failed', err); }
+try {
+  if (params.has('levels')) { buildLevelCards(); show('levels'); }
+  else if (!params.has('level')) { renderIntro(); show('intro'); }
+} catch (err) { console.error('[cat-cafe] level list failed', err); }
