@@ -135,6 +135,98 @@ from the official kit).
   (wandering, naps, encounters, blocking) runs on per-cat state machines
   shared by both pictures.
 
+## Source overview
+
+### 1. Project overview
+
+An original cozy exploration game in HTML, CSS, JavaScript and SVG: three
+themed levels (midnight café, Christmas town, Spring Festival), each a
+spot-the-difference pair of pictures with explorable sub-scenes, clickable
+objects and three autonomous cats. No engine, no external assets.
+
+### 2. Core architecture
+
+- **One picture, many scenes** — each level is a set of linked places
+  (rooms, street, square, stage, sky) plus close-up popups (wardrobe,
+  drawer, under the bed/sofa); both pictures always show the same place.
+- **Spot-the-difference system** — one `DIFFS` table per level
+  (`game/src/scene.js`) drives both the SVG rendering and the click
+  tolerance circles, so art and hit-testing cannot drift apart. Each game
+  draws its differences constructively (exact backtracking search) from a
+  161-candidate pool with difficulty quotas, type spread, place coverage,
+  a fixed "only visible in the dark" difference and minimum separation.
+- **Object interaction** — furniture, doors, light switches, gifts, red
+  packets, firecrackers, the drum and the lion dancers are tappable and
+  never count as mistakes; a soft gold halo marks what can be touched.
+- **Cat behaviour system** — three per-cat state machines (`game/src/cats.js`)
+  shared by both pictures: wander, jump on furniture, groom, nap (including
+  inside furniture), keep watch, cross between places, meet and react to
+  each other. Cats help and hinder: a cat passing an unfound difference may
+  pop a small "?" bubble (a gentle hint, no hint spent), Ginger may paw the
+  light switch off to reveal the glowing night-light difference, and a cat
+  may sit grinning in front of a difference and block it until petted or it
+  moves on (levels 2–3 only, never the last or the dark difference).
+- **Level system** — three levels, three difficulty tiers (difference
+  count, hints, level-2 hearts), a guided Full Experience run
+  (level 1 → 2 → 3 → free explore) and a timed Challenge mode (three
+  levels back-to-back, per-level countdown by difficulty).
+- **State management** — one game state per session with timer isolation
+  (stale timers from a previous game are cancelled on restart/level change);
+  best times, stars, total play time, Full Experience progress and
+  Challenge bests persist separately in `localStorage`, degrading gracefully
+  when storage is unavailable.
+
+### 3. Technical implementation
+
+- **SVG art, almost no external images** — every scene, cat and settlement
+  illustration is procedural SVG drawn in code (`cafe.js`, `xmas.js`,
+  `newyear.js`, `cats.js`); shared gradients/defs, no image files.
+- **JavaScript** manages differences, interaction, state and cat behaviour;
+  Pointer Events unify mouse/touch/pen; taps convert from screen to the
+  600×450 logical canvas so scaling and rotation keep hit-testing exact.
+- **CSS responsive layout** — desktop side-by-side pictures, phone portrait
+  stacked, landscape side by side; intro page fits phone and desktop.
+- **Node reuse over full redraws** — cat movement updates existing SVG
+  nodes' `transform`; per-frame attribute writes are cached/diffed
+  (measured 78 → 0.8 writes/frame in headless Chromium at 390×844;
+  real-device frame rates not measured). Full scene rebuilds happen only
+  on scene switches.
+- **Offline, local resources only** — no external images, fonts, CDNs or
+  runtime requests; music and voices are synthesized with Web Audio.
+
+### 4. Design focus
+
+Warm, healing and unhurried: exploring and petting cats never cost
+anything, mistakes are gentle except level 2's hearts, hints are tiered
+(wide ring first, precise ring second), and the cats' personalities —
+helpful, sleepy, proud, occasionally mischievous — carry the game.
+
+### 5. Verification status
+
+Actually run in Chromium (desktop + 390×844 device emulation), not just
+code review:
+
+- Syntax/parse and zero console errors across levels; zero external
+  requests observed (offline claim).
+- Difference pool audit: all 161 candidates verified to change the picture,
+  coordinates in bounds, click radius ≥ 30 logical px, dark difference
+  only visible with lights off; repeated random draws checked for count,
+  quotas, coverage, no duplicates.
+- Hit-testing: all differences clickable to completion per level; hint
+  rings target unfound differences; misclick cooldown, tiered hints,
+  numbered found-markers verified.
+- Mobile layout: portrait stacking, no horizontal overflow, compact level
+  cards, intro page on phone and desktop.
+- Challenge mode: entry, three difficulties, countdown, timeout failure,
+  retry, level-1 completion and chaining into level 2 (15/15 checks).
+- Cat question-bubble hint: forced-trigger check, bubble on both pictures,
+  hint count unchanged.
+- Official make.fun check: 16 passed, 0 failed.
+
+Not yet verified: real-device touch feel and vibration, a full three-level
+Challenge/Full Experience completion run end to end, and real-phone frame
+rates. These are pending, not claimed as passed.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
