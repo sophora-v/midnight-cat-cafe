@@ -4,6 +4,8 @@
 [![rank](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/sophora-v/midnight-cat-cafe/rank.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400)
 [![reward](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/sophora-v/midnight-cat-cafe/reward.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400)
 
+**3 scenes · 29 differences (7+10+12) · 161-candidate random pool · 3 autonomous AI cats · 3 difficulty levels · dynamic weather (clear / light snow / heavy snow) · Santa gives a cat his hat · cats block your answers · tiered hints · streaks, stars & best times · victory/failure art · original synthesized BGM per level · pure SVG, fully offline, no external assets.**
+
 **深夜猫咪咖啡馆** — a cozy, healing spot-the-difference game built for the
 [make.fun "Make the best spot the difference game" bounty](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400).
 
