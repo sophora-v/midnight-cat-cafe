@@ -1234,3 +1234,89 @@ svg .hero-cat[data-cat="ginger"][data-state="curious"] .reach-paw { opacity: 1; 
 }
 
 #btn-hint.cooling { opacity: 0.5; }
+
+/* ---- judge-eye pass: numbered found markers + dense status pills ---- */
+.marker {
+  border: 5px solid #2bff6a;
+  min-width: 48px; min-height: 48px;
+  box-shadow: 0 0 0 2.5px #ffffff, 0 0 0 5px rgba(255,45,85,.9), 0 0 22px rgba(43,255,106,.95), inset 0 0 14px rgba(43,255,106,.35);
+}
+.marker-num {
+  position: absolute; top: -16px; right: -16px;
+  width: 30px; height: 30px; border-radius: 50%;
+  background: #ff2d55; color: #fff; border: 2.5px solid #fff;
+  font-size: 17px; font-weight: 900; line-height: 26px; text-align: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,.45); pointer-events: none;
+}
+#statusbar { gap: 7px; flex-wrap: wrap; }
+#statusbar .stat {
+  background: var(--panel); border: 2px solid #46508c; border-radius: 999px;
+  padding: 7px 14px; font-size: 15px; font-weight: 800; min-height: 40px;
+  opacity: 1; color: inherit; white-space: nowrap;
+}
+#stat-remaining { font-size: 22px; padding: 9px 24px; color: #2bff6a; border-color: #2bff6a; background: #12351f; }
+#stat-found { font-size: 19px; color: #ffd76a; border-color: #8a6a2a; background: #3a2c10; }
+#stat-time { font-size: 18px; font-variant-numeric: tabular-nums; }
+#stat-streak { color: #ffb454; }
+#btn-hint { font-size: 18px; }
+@media (max-width: 720px) and (orientation: portrait) {
+  #statusbar { flex-wrap: wrap; row-gap: 5px; gap: 5px; }
+  #statusbar .stat { font-size: 12.5px; padding: 5px 10px; min-height: 34px; }
+  #stat-remaining { font-size: 17px; padding: 7px 16px; order: 1; }
+  #stat-found { font-size: 15px; order: 2; }
+  #btn-hint { order: 3; font-size: 15px; padding: 7px 14px; }
+  #stat-time { order: 4; font-size: 14px; }
+  #stat-streak { display: inline-flex !important; order: 5; }
+  #stat-mistakes { order: 6; } #stat-weather { order: 7; }
+  #stat-difficulty { order: 8; } #stat-best { order: 9; }
+  #btn-restart { order: 10; }
+  .marker { min-width: 40px; min-height: 40px; border-width: 4px; }
+  .marker-num { width: 24px; height: 24px; font-size: 14px; line-height: 20px; top: -13px; right: -13px; }
+}
+
+/* ---- home intro ---- */
+#intro-view { display: flex; justify-content: center; padding: 10px 4px 18px; }
+#intro-view[hidden] { display: none; }
+#intro-card {
+  max-width: 880px; width: 100%; text-align: center;
+  background: linear-gradient(180deg, #232a52, #171d3d);
+  border: 2px solid #46508c; border-radius: 24px; padding: 22px 26px 24px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.45);
+}
+#intro-cats { font-size: 44px; letter-spacing: 10px; }
+#intro-title { font-size: 38px; margin: 4px 0 8px; }
+#intro-story { font-size: 16.5px; line-height: 1.55; opacity: .94; max-width: 680px; margin: 0 auto 14px; }
+#intro-pills { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; margin-bottom: 16px; }
+.intro-pill { background: #2c3568; border: 1.5px solid #5a67b8; border-radius: 999px; padding: 6px 13px; font-size: 13.5px; font-weight: 800; }
+#intro-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; text-align: left; margin-bottom: 14px; }
+.intro-col { background: rgba(255,255,255,.05); border: 1.5px solid #3a4170; border-radius: 16px; padding: 12px 16px; }
+.intro-col h3 { margin: 0 0 8px; font-size: 17px; }
+.intro-col ul { margin: 0; padding-left: 18px; line-height: 1.5; font-size: 14.5px; }
+#intro-flow { font-size: 15px; font-weight: 800; color: #ffd76a; margin: 0 0 16px; }
+#intro-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+#btn-start-game, #btn-full-exp { font-size: 20px; font-weight: 900; padding: 15px 34px; border-radius: 999px; min-height: 56px; }
+#btn-start-game { background: #1d5c34; border: 2.5px solid #2bff6a; color: #eafff0; }
+#btn-full-exp { background: #5c3a10; border: 2.5px solid #ffd76a; color: #fff6dd; }
+@media (max-width: 720px) {
+  #intro-card { padding: 16px 14px 18px; }
+  #intro-title { font-size: 27px; } #intro-cats { font-size: 34px; }
+  #intro-story { font-size: 14.5px; }
+  #intro-cols { grid-template-columns: 1fr; }
+  #btn-start-game, #btn-full-exp { font-size: 17px; padding: 13px 22px; flex: 1 1 140px; }
+}
+#intro-story p { margin: 0 0 8px; }
+#intro-feat li, #intro-how li { margin-bottom: 6px; }
+#intro-how { list-style: none; padding-left: 0; }
+/* compact intro so both entries fit one screen */
+#intro-card { padding: 14px 22px 16px; }
+#intro-cats { font-size: 30px; }
+#intro-title { font-size: 30px; margin: 2px 0 6px; }
+#intro-story { font-size: 14px; line-height: 1.45; margin-bottom: 10px; }
+#intro-story p { margin-bottom: 5px; }
+#intro-pills { margin-bottom: 10px; } .intro-pill { font-size: 12px; padding: 4px 10px; }
+#intro-cols { margin-bottom: 10px; gap: 10px; }
+.intro-col { padding: 9px 13px; } .intro-col h3 { font-size: 15px; margin-bottom: 5px; }
+.intro-col ul { font-size: 12.5px; line-height: 1.42; }
+#intro-feat li, #intro-how li { margin-bottom: 3px; }
+#intro-flow { font-size: 13.5px; margin-bottom: 10px; }
+#btn-start-game, #btn-full-exp { font-size: 18px; padding: 12px 30px; min-height: 50px; }

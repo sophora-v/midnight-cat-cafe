@@ -29,6 +29,23 @@
   </header>
 
   <main id="stage">
+    <section id="intro-view" hidden>
+      <div id="intro-card">
+        <div id="intro-cats" aria-hidden="true">🐱🎄🧧</div>
+        <h2 id="intro-title"></h2>
+        <p id="intro-story"></p>
+        <div id="intro-pills"></div>
+        <div id="intro-cols">
+          <div class="intro-col"><h3 id="intro-feat-h"></h3><ul id="intro-feat"></ul></div>
+          <div class="intro-col"><h3 id="intro-how-h"></h3><ul id="intro-how"></ul></div>
+        </div>
+        <p id="intro-flow"></p>
+        <div id="intro-actions">
+          <button id="btn-start-game" type="button"></button>
+          <button id="btn-full-exp" type="button"></button>
+        </div>
+      </div>
+    </section>
     <section id="play-view">
       <div id="tutorial" hidden>
         <span id="tutorial-text" aria-live="polite"></span>
@@ -46,11 +63,13 @@
       </div>
       <div id="statusbar" role="status" aria-live="polite">
         <span id="stat-remaining" class="stat"></span>
+        <span id="stat-found" class="stat"></span>
         <span id="stat-time" class="stat"></span>
         <span id="stat-mistakes" class="stat"></span>
         <span id="stat-streak" class="stat"></span>
         <span id="stat-weather" class="stat" hidden></span>
         <span id="stat-difficulty" class="stat"></span>
+        <span id="stat-best" class="stat"></span>
         <button id="btn-hint" type="button">💡 <span data-i18n="hint">Hint</span> <span id="hint-count"></span></button>
         <button id="btn-restart" type="button">↻ <span data-i18n="restart">Restart</span></button>
       </div>
